@@ -11,18 +11,18 @@ workdir = conf.get('global', 'workdir')
 
 
 class Capture:
-    def __init__(self, model, url, task, message):
+    def __init__(self, model, url, task, message, pcap_path, screenshot_path):
         self.tshark_interface = conf.get('capture', 'tshark_interface')
         self.tshark_path = conf.get('capture', 'tshark_path')
-        self.pcap_path = workdir + conf.get('capture', 'pcap_path')
+        self.pcap_path = pcap_path
         os.makedirs(self.pcap_path, exist_ok=True)
-        self.screenshot_path = workdir + conf.get('capture', 'screenshot_path')
+        self.screenshot_path = screenshot_path
         os.makedirs(self.screenshot_path, exist_ok=True)
         self.model = model
         self.url = url
         self.task = task
         self.message = message
-        self.capture_time = 30
+        self.capture_time = 20
         self.wd = Webdriver(self.model, self.url, self.message)
     
     def cleanup(self):
@@ -87,14 +87,14 @@ class Capture:
             # 结束流量采集
             self.end_tshark_mitm(tsharkProc, tsharkOut)
             # 保存截图
-            screenshotname = self.screenshot_path + f'{self.model}_{self.task}_{t_time}.png'
-            self.wd.driver.save_screenshot(screenshotname)
+            # screenshotname = self.screenshot_path + f'{self.model}_{self.task}_{t_time}.png'
+            # self.wd.driver.save_screenshot(screenshotname)
 
 
 # 批量模型采集
-def batch_model_capture(model_dict, task, message, turn):
+def batch_model_capture(model_dict, task, message, turn, pcap_path, screenshot_path):
     for model, url in model_dict.items():
-        capture = Capture(model, url, task, message)
+        capture = Capture(model, url, task, message, pcap_path, screenshot_path)
         try:
             capture.capture_traffic(turn)
         finally:
@@ -102,9 +102,9 @@ def batch_model_capture(model_dict, task, message, turn):
 
 
 # 批量任务采集
-def batch_task_capture(model, url, message_dict, turn):
+def batch_task_capture(model, url, message_dict, turn, pcap_path, screenshot_path):
     for task, message in message_dict.items():
-        capture = Capture(model, url, task, message)
+        capture = Capture(model, url, task, message, pcap_path, screenshot_path)
         try:
             capture.capture_traffic(turn)
         finally:
@@ -117,7 +117,7 @@ def main():
         'kimi': 'https://kimi.moonshot.cn/',
         'deepseek': 'https://chat.deepseek.com/',
         'doubao': 'https://www.doubao.com/chat',
-        'qwen': 'https://chat.qwen.ai/',
+        # 'qwen': 'https://chat.qwen.ai/',
         'yuanbao': 'https://yuanbao.tencent.com/chat',
         # 'chatgpt': 'https://chatgpt.com/'
     }
@@ -146,6 +146,10 @@ def main():
                         help='批量模型采集时指定的模型列表 (可选，默认全部)')
     parser.add_argument('--tasks', nargs='+', 
                         help='批量任务采集时指定的任务列表 (可选，默认全部)')
+    parser.add_argument('--pcap_path', type=str, default=workdir + conf.get('capture', 'pcap_path'),
+                        help='pcap文件保存路径 (默认: 从config.conf读取)')
+    parser.add_argument('--screenshot_path', type=str, default=workdir + conf.get('capture', 'screenshot_path'),
+                        help='截图文件保存路径 (默认: 从config.conf读取)')
     
     args = parser.parse_args()
     
@@ -161,7 +165,8 @@ def main():
             parser.error(f'不支持的任务: {args.task}，可选: {list(message_dict.keys())}')
         
         print(f'[单条采集] 模型: {args.model}, 任务: {args.task}, 轮数: {args.turn}')
-        capture = Capture(args.model, model_dict[args.model], args.task, message_dict[args.task])
+        capture = Capture(args.model, model_dict[args.model], args.task, message_dict[args.task], 
+                         args.pcap_path, args.screenshot_path)
         try:
             capture.capture_traffic(args.turn)
         finally:
@@ -184,7 +189,8 @@ def main():
             models_to_capture = {m: model_dict[m] for m in args.models}
         
         print(f'[批量模型采集] 模型: {list(models_to_capture.keys())}, 任务: {args.task}, 轮数: {args.turn}')
-        batch_model_capture(models_to_capture, args.task, message_dict[args.task], args.turn)
+        batch_model_capture(models_to_capture, args.task, message_dict[args.task], args.turn,
+                          args.pcap_path, args.screenshot_path)
     
     # 模式3: 批量任务采集
     elif args.mode == 'batch_task':
@@ -203,14 +209,15 @@ def main():
             tasks_to_capture = {t: message_dict[t] for t in args.tasks}
         
         print(f'[批量任务采集] 模型: {args.model}, 任务: {list(tasks_to_capture.keys())}, 轮数: {args.turn}')
-        batch_task_capture(args.model, model_dict[args.model], tasks_to_capture, args.turn)
+        batch_task_capture(args.model, model_dict[args.model], tasks_to_capture, args.turn,
+                          args.pcap_path, args.screenshot_path)
 
 
 if __name__ == '__main__':
     main()
     """
     python src/capture/capture_traffic.py -h
-    python src/capture/capture_traffic.py single -m kimi -t write -n 1
-    python src/capture/capture_traffic.py batch_model -t write -n 1
-    python src/capture/capture_traffic.py batch_task -m doubao -n 1
+    python src/capture/capture_traffic.py single -m kimi -t write -n 1 --pcap_path data/traffic/train/
+    python src/capture/capture_traffic.py batch_model -t write -n 1 --pcap_path data/traffic/train/
+    python src/capture/capture_traffic.py batch_task -m doubao -n 1 --pcap_path data/traffic/train/
     """
