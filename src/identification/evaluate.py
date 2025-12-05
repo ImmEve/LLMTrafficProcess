@@ -89,5 +89,5 @@ def main():
 if __name__ == '__main__':
     main()
     """
-    python src/identification/evaluate.py --gt_path data/test/ground_truth/label_xxx.csv --pred_path data/test/result/identity_xxx.csv
+    python src/identification/evaluate.py --gt_path data/test/ground_truth/label_ki-de-do-yu.csv --pred_path data/test/result/identity_ki-de-do-yu.csv
     """

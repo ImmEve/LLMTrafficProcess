@@ -58,8 +58,7 @@ def batch_label_pcap(pcap_path, sni_list, output_path):
 
     pcap_files = [f for f in os.listdir(pcap_path) if f.endswith('.pcap')]
     pcap_dirname = os.path.basename(os.path.normpath(pcap_path))
-    t_time = time.strftime('%Y_%m_%d_%H_%M')
-    output_csv = os.path.join(output_path, f"label_{pcap_dirname}_{t_time}.csv")
+    output_csv = os.path.join(output_path, f"label_{pcap_dirname}.csv")
 
     with open(output_csv, 'w', newline='', encoding='utf-8') as f:
         writer = csv.DictWriter(f, fieldnames=['time', 'flow', 'server', 'task', 'response_sequence'])

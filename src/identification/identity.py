@@ -14,8 +14,8 @@ def single_identity_pcap(pcap_file, sni2server):
     try:
         traffic = Traffic(pcap_file, sni_list)
         for flow_key, seq in traffic.response_sequences.items():
-            # 响应序列长度需大于 5
-            if len(seq) > 5:
+            # 响应序列长度需大于
+            if len(seq) > 15:
                 flow_str = f'{flow_key[0]}:{flow_key[2]}-{flow_key[1]}:{flow_key[3]}'
                 seq_str = '/'.join(map(str, seq))
                 sni = traffic.flow2sni[flow_key]
@@ -39,8 +39,7 @@ def batch_identity_pcap(pcap_path, output_path, sni2server):
 
     pcap_files = [f for f in os.listdir(pcap_path) if f.endswith('.pcap')]
     pcap_dirname = os.path.basename(os.path.normpath(pcap_path))
-    t_time = time.strftime('%Y_%m_%d_%H_%M')
-    output_csv = os.path.join(output_path, f"identity_{pcap_dirname}_{t_time}.csv")
+    output_csv = os.path.join(output_path, f"identity_{pcap_dirname}.csv")
 
     with open(output_csv, 'w', newline='', encoding='utf-8') as f:
         writer = csv.DictWriter(f, fieldnames=['flow', 'server', 'response_sequence'])

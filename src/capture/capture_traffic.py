@@ -23,13 +23,13 @@ class Capture:
         self.task = task
         self.message = message
         self.capture_time = 20
-        self.wd = Webdriver(self.model, self.url, self.message)
-    
+        
     def cleanup(self):
         """显式清理资源"""
         if hasattr(self, 'wd') and self.wd:
             del self.wd
             self.wd = None
+            time.sleep(3)
 
     # 开始记录网络流量
     def begin_tshark_mitm(self, pcapname):
@@ -37,7 +37,7 @@ class Capture:
         tsharkOut = open(pcapname, 'wb')
         tsharkCall = [self.tshark_path, '-F', 'pcap', '-i', self.tshark_interface, '-w', pcapname]
         tsharkProc = subprocess.Popen(tsharkCall, stdout=tsharkOut, executable=self.tshark_path)
-        time.sleep(5)
+        time.sleep(3)
         return tsharkProc, tsharkOut
 
     # 结束流量采集
@@ -63,52 +63,54 @@ class Capture:
                     time.sleep(3)
 
     # 采集流量
-    def capture_traffic(self, turn):
-        for t in range(turn):
-            # 开始记录网络流量
-            self.wd.driver.get('about:blank')
-            time.sleep(1)
-            t_time = time.strftime('%Y_%m_%d_%H_%M_%S')
-            pcapname = self.pcap_path + f'{self.model}_{self.task}_{t_time}.pcap'
-            tsharkProc, tsharkOut = self.begin_tshark_mitm(pcapname)
+    def capture_traffic(self):
+        # 开始记录网络流量
+        t_time = time.strftime('%Y_%m_%d_%H_%M_%S')
+        pcapname = self.pcap_path + f'{self.model}_{self.task}_{t_time}.pcap'
+        tsharkProc, tsharkOut = self.begin_tshark_mitm(pcapname)
 
-            # 打开LLM网页端
-            if self.wd.loop_get_url() == 0:
-                self.drop_out(tsharkProc, tsharkOut, pcapname)
-                continue
+        # 打开LLM网页端
+        self.wd = Webdriver(self.model, self.url, self.message)
+        if self.wd.loop_get_url() == 0:
+            self.drop_out(tsharkProc, tsharkOut, pcapname)
+            return 0
 
-            # 与LLM进行会话
-            control_llm = getattr(self.wd, f'control_{self.model}', None)
-            if control_llm and control_llm() == 0:
-                self.drop_out(tsharkProc, tsharkOut, pcapname)
-                continue
+        # 与LLM进行会话
+        control_llm = getattr(self.wd, f'control_{self.model}', None)
+        if control_llm and control_llm() == 0:
+            self.drop_out(tsharkProc, tsharkOut, pcapname)
+            return 0
 
-            time.sleep(self.capture_time)
-            # 结束流量采集
-            self.end_tshark_mitm(tsharkProc, tsharkOut)
-            # 保存截图
-            # screenshotname = self.screenshot_path + f'{self.model}_{self.task}_{t_time}.png'
-            # self.wd.driver.save_screenshot(screenshotname)
+        time.sleep(self.capture_time)
+        self.cleanup()
+
+        # 结束流量采集
+        self.end_tshark_mitm(tsharkProc, tsharkOut)
+        # 保存截图
+        # screenshotname = self.screenshot_path + f'{self.model}_{self.task}_{t_time}.png'
+        # self.wd.driver.save_screenshot(screenshotname)
 
 
 # 批量模型采集
 def batch_model_capture(model_dict, task, message, turn, pcap_path, screenshot_path):
     for model, url in model_dict.items():
         capture = Capture(model, url, task, message, pcap_path, screenshot_path)
-        try:
-            capture.capture_traffic(turn)
-        finally:
-            capture.cleanup()  # 确保每次循环后清理资源
+        for i in range(turn):
+            try:
+                capture.capture_traffic()
+            finally:
+                capture.cleanup()
 
 
 # 批量任务采集
 def batch_task_capture(model, url, message_dict, turn, pcap_path, screenshot_path):
     for task, message in message_dict.items():
         capture = Capture(model, url, task, message, pcap_path, screenshot_path)
-        try:
-            capture.capture_traffic(turn)
-        finally:
-            capture.cleanup()  # 确保每次循环后清理资源
+        for i in range(turn):
+            try:
+                capture.capture_traffic()
+            finally:
+                capture.cleanup()
 
 
 def main():
@@ -166,11 +168,12 @@ def main():
         
         print(f'[单条采集] 模型: {args.model}, 任务: {args.task}, 轮数: {args.turn}')
         capture = Capture(args.model, model_dict[args.model], args.task, message_dict[args.task], 
-                         args.pcap_path, args.screenshot_path)
-        try:
-            capture.capture_traffic(args.turn)
-        finally:
-            capture.cleanup()
+                args.pcap_path, args.screenshot_path)
+        for i in range(args.turn):
+            try:
+                capture.capture_traffic()
+            finally:
+                capture.cleanup()
     
     # 模式2: 批量模型采集
     elif args.mode == 'batch_model':
