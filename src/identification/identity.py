@@ -88,6 +88,6 @@ def main():
 if __name__ == '__main__':
     main()
     """
-    python src/identification/identity.py -m single -p data/traffic/train/chat.deepseek.com_write_2025_12_04_10_00.pcap
-    python src/identification/identity.py -m batch --pcap_path data/test/traffic/ki-de-do-yu/ --output_path data/test/result/
+    python src/identification/identity.py -m single -p data/traffic/deepseek_write.pcap
+    python src/identification/identity.py -m batch --pcap_path data/traffic/ --output_path data/result/
     """

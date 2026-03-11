@@ -220,7 +220,7 @@ if __name__ == '__main__':
     main()
     """
     python src/capture/capture_traffic.py -h
-    python src/capture/capture_traffic.py single -m kimi -t write -n 1 --pcap_path data/traffic/train/
-    python src/capture/capture_traffic.py batch_model -t write -n 1 --pcap_path data/traffic/train/
-    python src/capture/capture_traffic.py batch_task -m doubao -n 1 --pcap_path data/traffic/train/
+    python src/capture/capture_traffic.py single -m kimi -t write -n 1 --pcap_path data/traffic/
+    python src/capture/capture_traffic.py batch_model -t write -n 1 --pcap_path data/traffic/
+    python src/capture/capture_traffic.py batch_task -m doubao -n 1 --pcap_path data/traffic/
     """
